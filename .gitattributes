@@ -1,0 +1,8 @@
+# Skripte und Workflows laufen unter Linux (Cloud Shell, GitHub Actions):
+# immer mit LF-Zeilenenden speichern, auch wenn sie unter Windows bearbeitet werden.
+*.sh      text eol=lf
+*.yml     text eol=lf
+*.py      text eol=lf
+*.txt     text eol=lf
+*.ini     text eol=lf
+Dockerfile text eol=lf

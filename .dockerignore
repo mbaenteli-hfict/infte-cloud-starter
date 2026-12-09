@@ -1,0 +1,9 @@
+.git
+.github
+tests
+__pycache__
+*.pyc
+.pytest_cache
+*.md
+setup.sh
+cleanup.sh

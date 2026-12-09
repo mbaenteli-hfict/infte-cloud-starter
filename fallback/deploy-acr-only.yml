@@ -1,0 +1,48 @@
+# FALLBACK – nur nutzen, wenn App-Registrierungen im Schul-Tenant gesperrt sind.
+# Aktivieren: Datei nach .github/workflows/deploy.yml kopieren (ersetzt den OIDC-Workflow).
+# Benötigt in GitHub:
+#   Secrets:   ACR_USERNAME, ACR_PASSWORD   (az acr credential show -n <ACR_NAME>)
+#   Variables: ACR_NAME
+# Das Deployment erfolgt danach halbautomatisch in der Cloud Shell (im geklonten Repo): bash fallback/deploy-cloudshell.sh
+name: test-build-push (Fallback)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: push-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt pytest
+      - run: pytest -v
+
+  push:
+    needs: test
+    if: ${{ vars.ACR_NAME != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Image bauen und pushen
+        env:
+          ACR_USERNAME: ${{ secrets.ACR_USERNAME }}
+          ACR_PASSWORD: ${{ secrets.ACR_PASSWORD }}
+        run: |
+          echo "$ACR_PASSWORD" | docker login ${{ vars.ACR_NAME }}.azurecr.io -u "$ACR_USERNAME" --password-stdin
+          TAG=${GITHUB_SHA::7}
+          IMG=${{ vars.ACR_NAME }}.azurecr.io/app:$TAG
+          docker build -t "$IMG" .
+          docker push "$IMG"
+          echo "### Image $IMG gepusht – jetzt in der Cloud Shell: bash fallback/deploy-cloudshell.sh" >> "$GITHUB_STEP_SUMMARY"
